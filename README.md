@@ -153,3 +153,36 @@ yt-download/
 ├── .gitignore
 └── README.md
 ```
+
+
+---
+
+## Spotify & Unified Engine Usage
+
+`spotdl` is installed into an isolated `.venv-spotdl` environment (or via `pipx`) by `./setup.sh` so its dependencies never conflict with `./env`.
+
+### `sp_download.py` — Spotify tracks, playlists & text queries
+
+```bash
+# Single Spotify track, album, or playlist (320 kbps MP3 + cover art; add --lrc for lyrics)
+python sp_download.py -u "https://open.spotify.com/playlist/..."
+
+# Batch download from a .txt file (one Spotify URL or "Artist - Title" per line)
+python sp_download.py -i missing.txt -o ~/Music
+
+# Skip tracks already present in your local music folder (dry-run preview)
+python sp_download.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music --dry-run
+
+# Single text query dry-run
+python sp_download.py -u "Sting - Shape Of My Heart" --dry-run
+```
+
+### `engine.py` — Unified YouTube + Spotify router
+
+```bash
+# Routes automatically to yt_download.py, yt_playlist.py, yt_list.py, or sp_download.py
+python engine.py -u "https://youtu.be/VIDEO_ID" -q 1080p --browser brave
+python engine.py -u "https://www.youtube.com/playlist?list=PL..." -q 720p
+python engine.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music
+python engine.py -i missing.txt -o ~/Music --check-dir ~/Music
+```

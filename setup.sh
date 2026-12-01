@@ -199,6 +199,48 @@ if [ "$START_SERVER" = true ]; then
     fi
 fi
 
+# ── 7. Spotify Downloader (spotdl, optional & isolated from ./env) ───────────
+echo ""
+echo "→ Checking optional spotdl installation..."
+SPOTDL_VENV="$SCRIPT_DIR/.venv-spotdl"
+SPOTDL_BIN=""
+if [ -x "$SPOTDL_VENV/bin/spotdl" ]; then
+    SPOTDL_BIN="$SPOTDL_VENV/bin/spotdl"
+    echo "→ spotdl already installed in $SPOTDL_VENV."
+elif command -v spotdl >/dev/null 2>&1; then
+    SPOTDL_BIN="$(command -v spotdl)"
+    echo "→ spotdl already installed on PATH ($SPOTDL_BIN)."
+else
+    if command -v pipx >/dev/null 2>&1; then
+        echo "→ Installing spotdl via pipx..."
+        if pipx install spotdl; then
+            SPOTDL_BIN="$(command -v spotdl || true)"
+        else
+            echo "⚠️  pipx spotdl install failed; falling back to .venv-spotdl..."
+        fi
+    fi
+    if [ -z "$SPOTDL_BIN" ]; then
+        SPOTDL_PY="python3"
+        if command -v python3.11 >/dev/null 2>&1; then
+            SPOTDL_PY="python3.11"
+        elif [ -x "$HOME/.local/bin/python3.11" ]; then
+            SPOTDL_PY="$HOME/.local/bin/python3.11"
+        fi
+        echo "→ Creating isolated .venv-spotdl using $SPOTDL_PY..."
+        if "$SPOTDL_PY" -m venv "$SPOTDL_VENV" && "$SPOTDL_VENV/bin/pip" install -q --upgrade pip spotdl; then
+            SPOTDL_BIN="$SPOTDL_VENV/bin/spotdl"
+        else
+            echo "⚠️  Optional spotdl setup failed (YouTube setup remains ready)."
+        fi
+    fi
+fi
+
+if [ -n "$SPOTDL_BIN" ] && "$SPOTDL_BIN" --version; then
+    echo "→ spotdl ready: $SPOTDL_BIN"
+elif [ -n "$SPOTDL_BIN" ]; then
+    echo "⚠️  spotdl check returned non-zero (YouTube setup remains ready)."
+fi
+
 echo ""
 echo "=== Setup Complete ==="
 echo ""

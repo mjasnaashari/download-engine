@@ -1,2 +1,5 @@
 /downloads
 
+/.venv-spotdl
+__pycache__/
+*.pyc
