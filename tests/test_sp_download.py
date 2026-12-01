@@ -7,7 +7,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-import sp_download
+from spotify import sp_download
 
 
 class TestResolveSpotdlBin(unittest.TestCase):
@@ -30,7 +30,7 @@ class TestResolveSpotdlBin(unittest.TestCase):
     def test_exits_with_setup_hint_when_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.dict(os.environ, {"SPOTDL_BIN": ""}, clear=False):
-                with patch("sp_download.shutil.which", return_value=None):
+                with patch("spotify.sp_download.shutil.which", return_value=None):
                     with self.assertRaises(SystemExit) as ctx:
                         sp_download.resolve_spotdl_bin(repo_root=tmp)
                     self.assertNotEqual(ctx.exception.code, 0)
@@ -58,7 +58,7 @@ class TestSpDownloadValidation(unittest.TestCase):
 
             buf = io.StringIO()
             with patch.dict(os.environ, {"SPOTDL_BIN": fake_bin}, clear=False):
-                with patch("sp_download.subprocess.run") as mock_run:
+                with patch("spotify.sp_download.subprocess.run") as mock_run:
                     with redirect_stdout(buf):
                         rc = sp_download.main([
                             "-i", batch,
@@ -88,7 +88,7 @@ class TestSpDownloadValidation(unittest.TestCase):
             out_dir = os.path.join(tmp, "downloads")
 
             with patch.dict(os.environ, {"SPOTDL_BIN": fake_bin}, clear=False):
-                with patch("sp_download.subprocess.run", return_value=subprocess.CompletedProcess([], 2)) as mock_run:
+                with patch("spotify.sp_download.subprocess.run", return_value=subprocess.CompletedProcess([], 2)) as mock_run:
                     rc = sp_download.main(["-u", "Arctic Monkeys - 505", "-o", out_dir])
 
             self.assertEqual(rc, 2)
@@ -116,7 +116,7 @@ class TestSpDownloadValidation(unittest.TestCase):
             out_dir = os.path.join(tmp, "downloads")
 
             with patch.dict(os.environ, {"SPOTDL_BIN": fake_bin}, clear=False):
-                with patch("sp_download.subprocess.run", return_value=subprocess.CompletedProcess([], 0)) as mock_run:
+                with patch("spotify.sp_download.subprocess.run", return_value=subprocess.CompletedProcess([], 0)) as mock_run:
                     rc = sp_download.main(["-u", "Arctic Monkeys - 505", "-o", out_dir, "--lrc"])
 
             self.assertEqual(rc, 0)
@@ -137,7 +137,7 @@ class TestSpDownloadValidation(unittest.TestCase):
                 f.write("Arctic Monkeys - 505\n")
 
             with patch.dict(os.environ, {"SPOTDL_BIN": fake_bin}, clear=False):
-                with patch("sp_download.subprocess.run") as mock_run:
+                with patch("spotify.sp_download.subprocess.run") as mock_run:
                     rc = sp_download.main(["-i", batch, "--check-dir", lib_dir])
 
             self.assertEqual(rc, 0)
@@ -172,7 +172,7 @@ class TestSpDownloadValidation(unittest.TestCase):
                 raise AssertionError(f"Unexpected cmd: {cmd}")
 
             with patch.dict(os.environ, {"SPOTDL_BIN": fake_bin}, clear=False):
-                with patch("sp_download.subprocess.run", side_effect=fake_run) as mock_run:
+                with patch("spotify.sp_download.subprocess.run", side_effect=fake_run) as mock_run:
                     rc = sp_download.main([
                         "-u", "https://open.spotify.com/playlist/abc",
                         "--check-dir", lib_dir,

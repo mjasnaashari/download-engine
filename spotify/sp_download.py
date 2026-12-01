@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-sp_download.py — Spotify track/album/playlist downloader powered by spotdl
+spotify/sp_download.py — Spotify track/album/playlist downloader powered by spotdl
 
 Usage:
-  python sp_download.py -u "https://open.spotify.com/track/..."
-  python sp_download.py -u "Artist - Title" --dry-run
-  python sp_download.py -i missing.txt -o ~/Music
-  python sp_download.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music
+  python spotify/sp_download.py -u "https://open.spotify.com/track/..."
+  python spotify/sp_download.py -u "Artist - Title" --dry-run
+  python spotify/sp_download.py -i missing.txt -o ~/Music
+  python spotify/sp_download.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music
 """
 
 import argparse
@@ -19,7 +19,11 @@ import subprocess
 import sys
 import tempfile
 
-from sp_dedup import filter_tracks_with_keys, load_owned_keys
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from spotify.sp_dedup import filter_tracks_with_keys, load_owned_keys
 
 
 def _handle_exit(sig, frame):
@@ -41,7 +45,7 @@ def resolve_spotdl_bin(repo_root: str | None = None) -> str:
         print(f"SPOTDL_BIN is set to '{env_bin}', which is not executable.", file=sys.stderr)
         sys.exit(1)
 
-    root = repo_root or os.path.dirname(os.path.abspath(__file__))
+    root = repo_root or _REPO_ROOT
     venv_bin = os.path.join(root, ".venv-spotdl", "bin", "spotdl")
     if os.path.isfile(venv_bin) and os.access(venv_bin, os.X_OK):
         return venv_bin

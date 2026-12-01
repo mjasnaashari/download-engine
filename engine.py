@@ -18,7 +18,12 @@ import subprocess
 import sys
 from urllib.parse import parse_qs, urlparse
 
-from sp_download import collect_targets, is_spotify_url
+from spotify.sp_download import collect_targets, is_spotify_url
+
+YT_DOWNLOAD = "youtube/yt_download.py"
+YT_PLAYLIST = "youtube/yt_playlist.py"
+YT_LIST = "youtube/yt_list.py"
+SP_DOWNLOAD = "spotify/sp_download.py"
 
 
 def _handle_exit(sig, frame):
@@ -46,7 +51,7 @@ def is_youtube_target(target: str) -> bool:
 
 def resolve_youtube_script(url: str, playlist_flag: bool, list_flag: bool, has_auth: bool) -> str:
     if list_flag:
-        return "yt_playlist.py" if has_auth else "yt_list.py"
+        return YT_PLAYLIST if has_auth else YT_LIST
     parsed = _parse_url(url)
     host = parsed.netloc.lower().split(":")[0]
     qs = parse_qs(parsed.query)
@@ -54,8 +59,8 @@ def resolve_youtube_script(url: str, playlist_flag: bool, list_flag: bool, has_a
         seg in parsed.path for seg in ("/shorts/", "/live/")
     )
     if "/playlist" in parsed.path or ("list" in qs and (not has_video_id or playlist_flag)):
-        return "yt_playlist.py"
-    return "yt_download.py"
+        return YT_PLAYLIST
+    return YT_DOWNLOAD
 
 
 def _build_args(script_name: str, args: argparse.Namespace, extra: list[str], override_url: str | None = None) -> list[str]:
@@ -64,7 +69,7 @@ def _build_args(script_name: str, args: argparse.Namespace, extra: list[str], ov
     if url_val is not None:
         forwarded.extend(["-u", url_val])
 
-    if script_name == "sp_download.py":
+    if script_name == SP_DOWNLOAD:
         if args.input_file is not None and override_url is None:
             forwarded.extend(["-i", args.input_file])
         flag_pairs = [
@@ -83,7 +88,7 @@ def _build_args(script_name: str, args: argparse.Namespace, extra: list[str], ov
             forwarded.append("--lrc")
         return [*forwarded, *extra]
 
-    if script_name == "yt_list.py":
+    if script_name == YT_LIST:
         if args.output is not None:
             forwarded.extend(["-o", args.output])
         return forwarded
@@ -94,15 +99,15 @@ def _build_args(script_name: str, args: argparse.Namespace, extra: list[str], ov
         ("--cookies", args.cookies),
         ("--browser", args.browser),
     ]
-    if script_name == "yt_download.py" and args.format is not None:
+    if script_name == YT_DOWNLOAD and args.format is not None:
         flag_pairs.append(("-f", args.format))
     for flag, val in flag_pairs:
         if val is not None:
             forwarded.extend([flag, val])
 
-    if script_name == "yt_download.py" and args.playlist:
+    if script_name == YT_DOWNLOAD and args.playlist:
         forwarded.append("--playlist")
-    if script_name == "yt_playlist.py" and args.list:
+    if script_name == YT_PLAYLIST and args.list:
         forwarded.append("--list")
     return [*forwarded, *extra]
 
@@ -115,7 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-u", "--url", default=None, help="YouTube/Spotify URL or 'Artist - Title' query")
     parser.add_argument("-i", "--input-file", default=None, help="Path to .txt list of URLs or track queries")
-    parser.add_argument("-o", "--output", default=None, help="Output folder (or file for yt_list.py)")
+    parser.add_argument("-o", "--output", default=None, help="Output folder (or file for youtube/yt_list.py)")
     parser.add_argument("-q", "--quality", default=None, help="YouTube quality preset (best, 1080p, audio, ...)")
     parser.add_argument("-f", "--format", default=None, help="Spotify audio format (mp3/flac/...) or yt-dlp -f")
     parser.add_argument("-b", "--bitrate", default=None, help="Spotify audio bitrate (320k, 256k, ...)")
@@ -131,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _dispatch(script_dir: str, script_name: str, forwarded: list[str], dry_run: bool = False) -> int:
     cmd = [sys.executable, os.path.join(script_dir, script_name), *forwarded]
-    if dry_run and script_name != "sp_download.py":
+    if dry_run and script_name != SP_DOWNLOAD:
         print(f"  [dry-run] Command:\n    {shlex.join(cmd)}\n")
         return 0
     return subprocess.run(cmd).returncode
@@ -157,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Keep Spotify-only batch files intact so sp_download handles --check-dir & spotdl in one run.
     if not any(is_youtube_target(item) for item in entries):
-        return _dispatch(script_dir, "sp_download.py", _build_args("sp_download.py", args, extra))
+        return _dispatch(script_dir, SP_DOWNLOAD, _build_args(SP_DOWNLOAD, args, extra))
 
     has_auth = bool(args.browser or args.cookies)
     for item in entries:
@@ -165,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             script = resolve_youtube_script(item, args.playlist, args.list, has_auth)
             rc = _dispatch(script_dir, script, _build_args(script, args, extra, override_url=item), dry_run=args.dry_run)
         else:
-            rc = _dispatch(script_dir, "sp_download.py", _build_args("sp_download.py", args, extra, override_url=item))
+            rc = _dispatch(script_dir, SP_DOWNLOAD, _build_args(SP_DOWNLOAD, args, extra, override_url=item))
         if rc != 0:
             return rc
     return 0

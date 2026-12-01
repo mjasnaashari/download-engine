@@ -12,7 +12,7 @@ chmod +x setup.sh
 source env/bin/activate
 
 # Download high-quality YouTube videos (1080p, 1440p, etc.)
-python yt_download.py -u "URL" -q 1440p --browser brave
+python youtube/yt_download.py -u "URL" -q 1440p --browser brave
 ```
 
 `setup.sh` handles everything: Python venv, pip packages, the PO token plugin, Deno, and ffmpeg checks. It also starts a localhost-only PO token server for 1080p+ downloads.
@@ -64,44 +64,44 @@ brew install ffmpeg deno
 
 ## Scripts
 
-### `yt_download.py` — Single video
+### `youtube/yt_download.py` — Single video
 
 ```bash
-python yt_download.py -u "URL"
-python yt_download.py -u "URL" -q 1080p
-python yt_download.py -u "URL" -q audio
-python yt_download.py -u "URL" -q 720p -o ~/Videos
-python yt_download.py -u "URL" --list-formats
-python yt_download.py -u "URL" --browser brave        # pass auth to bypass bot blocks
-python yt_download.py -u "URL" --cookies cookies.txt  # use exported cookies file
-python yt_download.py -u "URL" -N 8               # 8 fragments at once (yt-dlp -N)
+python youtube/yt_download.py -u "URL"
+python youtube/yt_download.py -u "URL" -q 1080p
+python youtube/yt_download.py -u "URL" -q audio
+python youtube/yt_download.py -u "URL" -q 720p -o ~/Videos
+python youtube/yt_download.py -u "URL" --list-formats
+python youtube/yt_download.py -u "URL" --browser brave        # pass auth to bypass bot blocks
+python youtube/yt_download.py -u "URL" --cookies cookies.txt  # use exported cookies file
+python youtube/yt_download.py -u "URL" -N 8               # 8 fragments at once (yt-dlp -N)
 ```
 
 ---
 
-### `yt_playlist.py` — Full playlist
+### `youtube/yt_playlist.py` — Full playlist
 
 ```bash
-python yt_playlist.py -u "URL"                        # download all (best quality)
-python yt_playlist.py -u "URL" -q 720p                # specific quality
-python yt_playlist.py -u "URL" -q audio -o ~/Music    # audio only → MP3
-python yt_playlist.py -u "URL" --list                 # list videos, no download
-python yt_playlist.py -u "URL" --start 50             # download from item 50 to end
-python yt_playlist.py -u "URL" --start 50 --end 60    # download items 50 to 60
-python yt_playlist.py -u "URL" --browser brave        # pass auth to bypass bot blocks
-python yt_playlist.py -u "URL" --cookies cookies.txt  # use exported cookies file
-python yt_playlist.py -u "URL" -N 8               # 8 fragments at once (yt-dlp -N)
+python youtube/yt_playlist.py -u "URL"                        # download all (best quality)
+python youtube/yt_playlist.py -u "URL" -q 720p                # specific quality
+python youtube/yt_playlist.py -u "URL" -q audio -o ~/Music    # audio only → MP3
+python youtube/yt_playlist.py -u "URL" --list                 # list videos, no download
+python youtube/yt_playlist.py -u "URL" --start 50             # download from item 50 to end
+python youtube/yt_playlist.py -u "URL" --start 50 --end 60    # download items 50 to 60
+python youtube/yt_playlist.py -u "URL" --browser brave        # pass auth to bypass bot blocks
+python youtube/yt_playlist.py -u "URL" --cookies cookies.txt  # use exported cookies file
+python youtube/yt_playlist.py -u "URL" -N 8               # 8 fragments at once (yt-dlp -N)
 ```
 
 Files saved as: `01 - Video Title.mp4`, `02 - Video Title.mp4` …
 
 ---
 
-### `yt_list.py` — List playlist titles & URLs
+### `youtube/yt_list.py` — List playlist titles & URLs
 
 ```bash
-python yt_list.py -u "URL"              # print to terminal
-python yt_list.py -u "URL" -o list.txt  # save to file
+python youtube/yt_list.py -u "URL"              # print to terminal
+python youtube/yt_list.py -u "URL" -o list.txt  # save to file
 ```
 
 Output:
@@ -142,16 +142,28 @@ url:   https://www.youtube.com/watch?v=...
 ## Project Structure
 
 ```text
-yt-download/
-├── env/              ← virtual environment (not committed)
-├── downloads/        ← default output folder (not committed)
-├── yt_download.py    ← single video
-├── yt_playlist.py    ← full playlist
-├── yt_list.py        ← list playlist titles & URLs
-├── requirements.txt  ← Python dependencies
-├── setup.sh          ← automated setup script
+download-engine/
+├── engine.py              ← Unified CLI router (YouTube + Spotify)
+├── setup.sh               ← Environment & PO token server setup
+├── requirements.txt       ← YouTube Python dependencies
+├── README.md
 ├── .gitignore
-└── README.md
+├── youtube/
+│   ├── __init__.py
+│   ├── yt_download.py     ← single YouTube video/audio
+│   ├── yt_playlist.py     ← full YouTube playlist
+│   └── yt_list.py         ← list YouTube playlist URLs
+├── spotify/
+│   ├── __init__.py
+│   ├── sp_download.py     ← Spotify tracks, playlists & batch files (320k MP3)
+│   └── sp_dedup.py        ← skips songs already in your local music folder
+├── tests/
+│   ├── test_engine.py
+│   ├── test_sp_download.py
+│   └── test_sp_dedup.py
+├── env/                   ← YouTube virtual environment (not committed)
+├── .venv-spotdl/          ← spotdl virtual environment (not committed)
+└── downloads/             ← default output folder (not committed)
 ```
 
 
@@ -161,26 +173,26 @@ yt-download/
 
 `spotdl` is installed into an isolated `.venv-spotdl` environment (or via `pipx`) by `./setup.sh` so its dependencies never conflict with `./env`.
 
-### `sp_download.py` — Spotify tracks, playlists & text queries
+### `spotify/sp_download.py` — Spotify tracks, playlists & text queries
 
 ```bash
 # Single Spotify track, album, or playlist (320 kbps MP3 + cover art; add --lrc for lyrics)
-python sp_download.py -u "https://open.spotify.com/playlist/..."
+python spotify/sp_download.py -u "https://open.spotify.com/playlist/..."
 
 # Batch download from a .txt file (one Spotify URL or "Artist - Title" per line)
-python sp_download.py -i missing.txt -o ~/Music
+python spotify/sp_download.py -i missing.txt -o ~/Music
 
 # Skip tracks already present in your local music folder (dry-run preview)
-python sp_download.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music --dry-run
+python spotify/sp_download.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music --dry-run
 
 # Single text query dry-run
-python sp_download.py -u "Sting - Shape Of My Heart" --dry-run
+python spotify/sp_download.py -u "Sting - Shape Of My Heart" --dry-run
 ```
 
 ### `engine.py` — Unified YouTube + Spotify router
 
 ```bash
-# Routes automatically to yt_download.py, yt_playlist.py, yt_list.py, or sp_download.py
+# Routes automatically to youtube/yt_*.py or spotify/sp_download.py
 python engine.py -u "https://youtu.be/VIDEO_ID" -q 1080p --browser brave
 python engine.py -u "https://www.youtube.com/playlist?list=PL..." -q 720p
 python engine.py -u "https://open.spotify.com/playlist/..." --check-dir ~/Music

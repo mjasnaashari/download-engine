@@ -21,17 +21,17 @@ class TestEngineRouting(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 cmd = mock_run.call_args[0][0]
                 self.assertEqual(cmd[0], sys.executable)
-                self.assertTrue(cmd[1].endswith("sp_download.py"))
+                self.assertTrue(cmd[1].endswith("spotify/sp_download.py"))
                 self.assertIn("--dry-run", cmd)
                 self.assertIn("./music", cmd)
 
     def test_routes_youtube_single_vs_playlist_correctly(self):
         cases = [
-            (["-u", "https://youtu.be/dQw4w9WgXcQ", "-q", "1080p", "--browser", "brave"], "yt_download.py"),
-            (["-u", "https://www.youtube.com/watch?v=abc&list=PL123"], "yt_download.py"),
-            (["-u", "https://www.youtube.com/watch?v=abc&list=PL123", "--playlist"], "yt_playlist.py"),
-            (["-u", "https://www.youtube.com/playlist?list=PL123", "-q", "720p"], "yt_playlist.py"),
-            (["-u", "https://www.youtube.com/playlist?list=PL123", "--list"], "yt_list.py"),
+            (["-u", "https://youtu.be/dQw4w9WgXcQ", "-q", "1080p", "--browser", "brave"], "youtube/yt_download.py"),
+            (["-u", "https://www.youtube.com/watch?v=abc&list=PL123"], "youtube/yt_download.py"),
+            (["-u", "https://www.youtube.com/watch?v=abc&list=PL123", "--playlist"], "youtube/yt_playlist.py"),
+            (["-u", "https://www.youtube.com/playlist?list=PL123", "-q", "720p"], "youtube/yt_playlist.py"),
+            (["-u", "https://www.youtube.com/playlist?list=PL123", "--list"], "youtube/yt_list.py"),
         ]
         for argv, expected_script in cases:
             with self.subTest(argv=argv):
@@ -51,7 +51,7 @@ class TestEngineRouting(unittest.TestCase):
             with patch("engine.subprocess.run", return_value=subprocess.CompletedProcess([], 0)) as mock_run:
                 rc = engine.main(["-i", sp_file, "--check-dir", tmp])
             self.assertEqual(rc, 0)
-            self.assertTrue(mock_run.call_args[0][0][1].endswith("sp_download.py"))
+            self.assertTrue(mock_run.call_args[0][0][1].endswith("spotify/sp_download.py"))
             self.assertIn("-i", mock_run.call_args[0][0])
 
             yt_file = os.path.join(tmp, "yt.txt")
@@ -62,8 +62,8 @@ class TestEngineRouting(unittest.TestCase):
                 rc = engine.main(["-i", yt_file, "-q", "720p"])
             self.assertEqual(rc, 0)
             self.assertEqual(mock_run.call_count, 2)
-            self.assertTrue(mock_run.call_args_list[0][0][0][1].endswith("yt_download.py"))
-            self.assertTrue(mock_run.call_args_list[1][0][0][1].endswith("yt_playlist.py"))
+            self.assertTrue(mock_run.call_args_list[0][0][0][1].endswith("youtube/yt_download.py"))
+            self.assertTrue(mock_run.call_args_list[1][0][0][1].endswith("youtube/yt_playlist.py"))
 
     def test_mixed_input_file_and_combined_url_dispatch_without_dropping_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,9 +76,9 @@ class TestEngineRouting(unittest.TestCase):
 
             self.assertEqual(rc, 0)
             self.assertEqual(mock_run.call_count, 3)
-            self.assertTrue(mock_run.call_args_list[0][0][0][1].endswith("yt_download.py"))
-            self.assertTrue(mock_run.call_args_list[1][0][0][1].endswith("yt_download.py"))
-            self.assertTrue(mock_run.call_args_list[2][0][0][1].endswith("sp_download.py"))
+            self.assertTrue(mock_run.call_args_list[0][0][0][1].endswith("youtube/yt_download.py"))
+            self.assertTrue(mock_run.call_args_list[1][0][0][1].endswith("youtube/yt_download.py"))
+            self.assertTrue(mock_run.call_args_list[2][0][0][1].endswith("spotify/sp_download.py"))
             self.assertNotIn("-i", mock_run.call_args_list[2][0][0])
 
     def test_forwards_lrc_only_when_requested(self):

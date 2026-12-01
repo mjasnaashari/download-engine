@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 
-from sp_dedup import filter_missing_entries, normalize_track_key, scan_local_library
+from spotify.sp_dedup import filter_missing_entries, normalize_track_key, scan_local_library
 
 
 class TestNormalizeTrackKey(unittest.TestCase):
